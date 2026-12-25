@@ -3,7 +3,7 @@
   "info": {
     "title": "Agent Toolbox \u2014 20-in-1 Micro-API Suite",
     "description": "20 high-demand deterministic developer & AI-agent tools in one fast, SSRF-hardened API: JSON repair, JSON diff, Cron scheduler, contract validator, text diff, TLS inspector, security headers audit, SEO audit, URL reachability, tech detector, email verification, domain mail MX/SPF/DMARC, OSV CVE scanner, JWT inspector, VIN decoder, SVG QR generator, ECB FX converter, crypto hash/HMAC, x402 conformance audit, and prompt-injection/secret guard. Pay $0.01/call via x402 v2 (Base/Solana USDC) or unlock all 20 tools via Base USDC / PayPal / RapidAPI.",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/health": {
@@ -243,6 +243,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -344,6 +347,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -447,6 +453,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -548,6 +557,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -651,6 +663,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -752,6 +767,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -855,6 +873,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -956,6 +977,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1059,6 +1083,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1160,6 +1187,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1263,6 +1293,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1364,6 +1397,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1467,6 +1503,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1568,6 +1607,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1671,6 +1713,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1772,6 +1817,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1875,6 +1923,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1976,6 +2027,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -2079,6 +2133,9 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2180,6 +2237,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
           },
           "422": {
             "description": "Validation Error",

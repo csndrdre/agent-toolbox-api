@@ -33,11 +33,12 @@ from app.tools_web import (
     detect_technologies,
     inspect_tls,
 )
+from app.mcp_http import McpPromptDef, McpToolDef, mount_mcp_http
 from app.x402 import X402PaymentMiddleware, X402RouteSpec, openapi_x_payment_info
 
 app = FastAPI(
     title="Agent Toolbox — 20-in-1 Micro-API Suite",
-    version="1.2.0",
+    version="1.3.0",
     description=(
         "20 high-demand deterministic developer & AI-agent tools in one fast, SSRF-hardened API: "
         "JSON repair, JSON diff, Cron scheduler, contract validator, text diff, TLS inspector, "
@@ -181,7 +182,7 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["PAYMENT-REQUIRED", "PAYMENT-RESPONSE"],
+    expose_headers=["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "Mcp-Session-Id"],
 )
 
 STOREFRONT_URL = "https://csndrdre.github.io/agent-toolbox-mcp/"
@@ -460,7 +461,8 @@ def llms_txt(request: Request) -> str:
         f"- Base Mainnet USDC payTo: {pay_base}\n"
         f"- Solana Mainnet USDC payTo: {pay_sol}\n"
         f"- Self-Serve Unified 45-Tool Pass: PayPal ($3 Starter / $10 Pro / $29 Agency) or Base USDC ($1 / $10 / $25) at {origin}/\n"
-        "- MCP Server (all 45 suite tools): npx -y github:csndrdre/agent-toolbox-mcp\n"
+        f"- Remote Streamable HTTP MCP Endpoint: {origin}/mcp\n"
+        "- Local stdio MCP Server (all 45 suite tools): npx -y github:csndrdre/agent-toolbox-mcp\n"
     )
 
 
@@ -700,3 +702,61 @@ def t19_x402_audit(req: X402AuditReq, _c: str = Depends(verify_access)) -> dict[
 @app.post("/v1/tools/prompt-guard", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t20_prompt_guard(req: PromptGuardReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     return guard_prompt(req.text, req.redact)
+
+
+def _mcp_demo_try(args: dict[str, Any]) -> dict[str, Any]:
+    tool_name = str(args.get("tool", "json-repair"))
+    payload = args.get("payload") if isinstance(args.get("payload"), dict) else {}
+    if len(str(payload).encode("utf-8")) > 12_288:
+        raise ValueError("Free demo payload limited to 12 KB.")
+    if tool_name == "json-repair":
+        return repair_json(str(payload.get("raw_text", "")))
+    if tool_name == "prompt-guard":
+        return guard_prompt(str(payload.get("text", "")), bool(payload.get("redact", True)))
+    if tool_name == "cron-schedule":
+        return calculate_cron_runs(str(payload.get("expression", "0 9 * * 1-5")), min(5, int(payload.get("count", 5))))
+    if tool_name == "qr-generate":
+        return generate_qr_svg(str(payload.get("content", "")), min(6, int(payload.get("scale", 4))))
+    raise ValueError("Choose demo tool: json-repair, prompt-guard, cron-schedule, or qr-generate.")
+
+
+_MCP_HANDLERS: list[tuple[str, str, str, bool, Any]] = [
+    ("json_repair", "Repair Broken LLM JSON", "/v1/tools/json-repair", False, lambda a: repair_json(str(a["raw_text"]))),
+    ("json_diff", "Deep JSON Diff & RFC-6902 Patch", "/v1/tools/json-diff", False, lambda a: diff_json(a["before"], a["after"])),
+    ("cron_schedule", "Cron Next UTC Runs", "/v1/tools/cron-schedule", False, lambda a: calculate_cron_runs(str(a["expression"]), int(a.get("count", 5)), a.get("start_iso"))),
+    ("schema_validate", "Declarative JSON Contract Validator", "/v1/tools/schema-validate", False, lambda a: validate_json_contract(a["data"], a["rules"])),
+    ("text_diff", "Unified Text Diff", "/v1/tools/text-diff", False, lambda a: diff_text(str(a["before"]), str(a["after"]), int(a.get("context_lines", 3)))),
+    ("tls_inspect", "Live TLS/SSL Certificate Inspector", "/v1/tools/tls-inspect", True, lambda a: inspect_tls(str(a["hostname"]), int(a.get("port", 443)))),
+    ("security_headers", "HTTP Security Headers Grader", "/v1/tools/security-headers", True, lambda a: audit_security_headers(str(a["url"]))),
+    ("seo_audit", "Webpage & HTML SEO Auditor", "/v1/tools/seo-audit", True, lambda a: audit_seo(url=a.get("url"), html=a.get("html"))),
+    ("url_reachability", "URL Reachability & Redirect Tracer", "/v1/tools/url-reachability", True, lambda a: check_url_reachability(str(a["url"]))),
+    ("tech_detect", "Website Technology Stack Detector", "/v1/tools/tech-detect", True, lambda a: detect_technologies(url=a.get("url"), html=a.get("html"))),
+    ("email_verify", "Email Syntax, Disposable & MX Verifier", "/v1/tools/email-verify", True, lambda a: verify_email(str(a["email"]), check_mx=bool(a.get("check_mx", True)))),
+    ("domain_mail_config", "Domain MX/SPF/DMARC Auditor", "/v1/tools/domain-mail-config", True, lambda a: check_domain_mail_config(str(a["domain"]))),
+    ("pkg_vulns", "Google OSV CVE Package Scanner", "/v1/tools/pkg-vulns", True, lambda a: check_package_vulns(str(a["package"]), str(a.get("ecosystem", "PyPI")), a.get("version"))),
+    ("jwt_inspect", "JWT Decoder & Security Auditor", "/v1/tools/jwt-inspect", False, lambda a: inspect_jwt(str(a["token"]), a.get("hs256_secret"))),
+    ("vin_decode", "ISO 3779 VIN Validator & Decoder", "/v1/tools/vin-decode", False, lambda a: decode_vin(str(a["vin"]))),
+    ("qr_generate", "Vector SVG QR Code Generator", "/v1/tools/qr-generate", False, lambda a: generate_qr_svg(str(a["content"]), int(a.get("scale", 4)), str(a.get("error_level", "m")))),
+    ("fx_convert", "Live ECB FX Currency Converter", "/v1/tools/fx-convert", True, lambda a: convert_fx(float(a["amount"]), str(a["from_currency"]), str(a["to_currency"]))),
+    ("hash_hmac", "SHA/BLAKE2/HMAC/Base58/UUID Digests", "/v1/tools/hash-hmac", False, lambda a: compute_digests(str(a["text"]), a.get("hmac_key"))),
+    ("x402_audit", "x402 v2 Endpoint Conformance Auditor", "/v1/tools/x402-audit", True, lambda a: audit_x402_endpoint(str(a["url"]), str(a.get("method", "POST")))),
+    ("prompt_guard", "LLM Prompt-Injection & Secret Guard", "/v1/tools/prompt-guard", False, lambda a: guard_prompt(str(a["text"]), bool(a.get("redact", True)))),
+]
+
+mount_mcp_http(
+    app,
+    server_name="agent-toolbox-api",
+    server_version=app.version,
+    price_label="$0.005",
+    tools=[
+        McpToolDef("list_payment_options", "List Payment & Unified Key Options", "Return $3/$10/$29 unified 45-tool checkout, x402 Base/Solana USDC pricing, and Base USDC pass claim details.", {"type": "object", "properties": {}}, lambda _a: get_payment_info(), x402_path=None),
+        McpToolDef("demo_try_tool", "Free Live Sandbox (4 Flagship Tools)", "Run json-repair, prompt-guard, cron-schedule, or qr-generate for free (<=12 KB, rate-limited, no API key needed).", {"type": "object", "properties": {"tool": {"type": "string", "enum": ["json-repair", "prompt-guard", "cron-schedule", "qr-generate"]}, "payload": {"type": "object"}}, "required": ["tool", "payload"]}, _mcp_demo_try, x402_path=None),
+        *[McpToolDef(name, title, X402_ROUTES[("POST", path)].description, X402_ROUTES[("POST", path)].input_schema, fn, x402_path=path, open_world=ow) for name, title, path, ow, fn in _MCP_HANDLERS],
+    ],
+    x402_routes=X402_ROUTES,
+    prompts=[
+        McpPromptDef("audit_website_security_and_seo", "Run TLS, HTTP security headers, tech stack, and SEO audits on a target website.", [{"name": "url", "description": "Public HTTPS URL to audit", "required": True}], lambda a: f"Audit {a.get('url', 'https://example.com')} using tls_inspect, security_headers, tech_detect, and seo_audit, then summarize prioritized security and SEO fixes."),
+        McpPromptDef("guard_and_repair_llm_output", "Scan raw LLM output for prompt injection/leaked secrets and repair malformed JSON.", [{"name": "raw_text", "description": "Raw LLM response text", "required": True}], lambda a: f"Run prompt_guard (redact=true) and json_repair on this raw output and return only verified safe JSON:\n\n{a.get('raw_text', '')}"),
+    ],
+    llms_builder=llms_txt,
+)

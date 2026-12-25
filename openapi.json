@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Agent Toolbox \u2014 20-in-1 Micro-API Suite",
-    "description": "20 high-demand deterministic developer & AI-agent tools in one fast, SSRF-hardened API: JSON repair, JSON diff, Cron scheduler, contract validator, text diff, TLS inspector, security headers audit, SEO audit, URL reachability, tech detector, email verification, domain mail MX/SPF/DMARC, OSV CVE scanner, JWT inspector, VIN decoder, SVG QR generator, ECB FX converter, crypto hash/HMAC, x402 conformance audit, and prompt-injection/secret guard. Pay $0.01/call via x402 v2 (Base/Solana USDC) or unlock all 20 tools via Base USDC / PayPal / RapidAPI.",
-    "version": "1.1.0"
+    "description": "20 high-demand deterministic developer & AI-agent tools in one fast, SSRF-hardened API: JSON repair, JSON diff, Cron scheduler, contract validator, text diff, TLS inspector, security headers audit, SEO audit, URL reachability, tech detector, email verification, domain mail MX/SPF/DMARC, OSV CVE scanner, JWT inspector, VIN decoder, SVG QR generator, ECB FX converter, crypto hash/HMAC, x402 conformance audit, and prompt-injection/secret guard. Pay $0.005/call via x402 v2 (Base/Solana USDC) or unlock all 45 suite tools ($3/$10/$29) via PayPal, Base USDC, or RapidAPI.",
+    "version": "1.2.0"
   },
   "paths": {
     "/health": {
@@ -110,15 +110,53 @@
       "post": {
         "summary": "Pp Create",
         "operationId": "pp_create_v1_billing_paypal_create_order_post",
+        "parameters": [
+          {
+            "name": "tier",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "pro",
+              "title": "Tier"
+            }
+          },
+          {
+            "name": "return_base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Return Base"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "type": "object",
+                  "additionalProperties": true,
                   "title": "Response Pp Create V1 Billing Paypal Create Order Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -244,7 +282,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -262,7 +300,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -349,7 +387,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -367,7 +405,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -454,7 +492,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -472,7 +510,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -559,7 +597,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -577,7 +615,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -664,7 +702,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -682,7 +720,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -769,7 +807,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -787,7 +825,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -874,7 +912,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -892,7 +930,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -979,7 +1017,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -997,7 +1035,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1084,7 +1122,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1102,7 +1140,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1189,7 +1227,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1207,7 +1245,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1294,7 +1332,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1312,7 +1350,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1399,7 +1437,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1417,7 +1455,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1504,7 +1542,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1522,7 +1560,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1609,7 +1647,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1627,7 +1665,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1714,7 +1752,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1732,7 +1770,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1819,7 +1857,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1837,7 +1875,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -1924,7 +1962,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -1942,7 +1980,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -2029,7 +2067,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -2047,7 +2085,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -2134,7 +2172,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -2152,7 +2190,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",
@@ -2239,7 +2277,7 @@
             }
           },
           "402": {
-            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"
+            "description": "Payment Required \u2014 x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"
           },
           "422": {
             "description": "Validation Error",
@@ -2257,7 +2295,7 @@
             "x402"
           ],
           "pricingMode": "fixed",
-          "price": "0.01",
+          "price": "0.005",
           "currency": "USD",
           "networks": [
             "eip155:8453",

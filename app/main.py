@@ -9,7 +9,8 @@ from __future__ import annotations
 import os
 import urllib.error
 from typing import Any
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -36,14 +37,14 @@ from app.x402 import X402PaymentMiddleware, X402RouteSpec, openapi_x_payment_inf
 
 app = FastAPI(
     title="Agent Toolbox — 20-in-1 Micro-API Suite",
-    version="1.1.0",
+    version="1.2.0",
     description=(
         "20 high-demand deterministic developer & AI-agent tools in one fast, SSRF-hardened API: "
         "JSON repair, JSON diff, Cron scheduler, contract validator, text diff, TLS inspector, "
         "security headers audit, SEO audit, URL reachability, tech detector, email verification, "
         "domain mail MX/SPF/DMARC, OSV CVE scanner, JWT inspector, VIN decoder, SVG QR generator, "
         "ECB FX converter, crypto hash/HMAC, x402 conformance audit, and prompt-injection/secret guard. "
-        "Pay $0.01/call via x402 v2 (Base/Solana USDC) or unlock all 20 tools via Base USDC / PayPal / RapidAPI."
+        "Pay $0.005/call via x402 v2 (Base/Solana USDC) or unlock all 45 suite tools ($3/$10/$29) via PayPal, Base USDC, or RapidAPI."
     ),
 )
 
@@ -175,6 +176,27 @@ X402_ROUTES: dict[tuple[str, str], X402RouteSpec] = {
 }
 
 app.add_middleware(X402PaymentMiddleware, routes=X402_ROUTES, has_alt_auth=has_valid_alt_auth)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["PAYMENT-REQUIRED", "PAYMENT-RESPONSE"],
+)
+
+STOREFRONT_URL = "https://csndrdre.github.io/agent-toolbox-mcp/"
+ALLOWED_CHECKOUT_BASES = ("https://csndrdre.github.io/agent-toolbox-mcp",)
+
+
+def _resolve_checkout_base(request: Request, return_base: str | None) -> str:
+    origin = str(request.base_url).rstrip("/")
+    if origin.startswith("http://") and not any(h in origin for h in ("127.0.0.1", "localhost", "testserver")):
+        origin = "https://" + origin.removeprefix("http://")
+    if return_base:
+        rb = return_base.strip().rstrip("/")
+        if any(rb == allowed or rb.startswith(allowed + "/") for allowed in ALLOWED_CHECKOUT_BASES) or rb == origin:
+            return rb
+    return origin
 
 
 # ---------------------------------------------------------------------------
@@ -264,7 +286,7 @@ class DemoRunReq(BaseModel):
     payload: dict[str, Any]
 
 
-X402_RESPONSES = {402: {"description": "Payment Required — x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.01/call)"}}
+X402_RESPONSES = {402: {"description": "Payment Required — x402 v2 USDC offer on Base Mainnet & Solana Mainnet ($0.005/call)"}}
 
 
 def _handle_err(exc: Exception) -> None:
@@ -282,7 +304,9 @@ def landing() -> str:
     pay_sol = os.getenv("PAY_TO_SOLANA_ADDRESS", "Bdtmoydvkpxjf3Prn87YAr9eCWc7b36DpnWWUrSPf2bp")
     pack_price = get_pack_price_usd()
     pp_btn = (
-        f'<button class="btn" style="background:#f59e0b;color:#111827;" onclick="buyPaypal()">Pay ${pack_price} via PayPal (1-Year Pro Key)</button>'
+        '<button class="btn" style="background:#38bdf8;color:#082f49;" onclick="buyPaypal(\'starter\')">$3 Starter (30d · 45 Tools)</button>'
+        f'<button class="btn" style="background:#f59e0b;color:#111827;" onclick="buyPaypal(\'pro\')">${pack_price} Pro (1yr · All 45 Tools)</button>'
+        '<button class="btn" style="background:#a855f7;color:#fff;" onclick="buyPaypal(\'agency\')">$29 Agency (1yr · 5x RPM)</button>'
         if is_paypal_configured()
         else ""
     )
@@ -318,8 +342,12 @@ def landing() -> str:
 </head>
 <body>
   <div class="wrap">
+    <div style="background:linear-gradient(90deg,#0f2942,#1e1b4b);border:1px solid #38bdf8;border-radius:10px;padding:10px 14px;margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:0.9rem;">
+      <span><strong>One Key = All 45 Tools:</strong> Your key unlocks Agent Toolbox (20), Data Forge (20), CSV Doctor (2), Page2MD (1) &amp; LogStruct (2).</span>
+      <a href="{STOREFRONT_URL}" style="color:#7dd3fc;font-weight:700;text-decoration:none;">Browse Full 45-Tool Storefront &rarr;</a>
+    </div>
     <h1>Agent Toolbox — 20-in-1 Developer &amp; AI-Agent API</h1>
-    <p class="sub">20 deterministic micro-tools in one x402 v2 endpoint hub: <strong>$0.01 USDC/call</strong> on Base Mainnet or Solana Mainnet (zero signup, Bazaar-discoverable), or unlock all 20 tools via Base USDC pass ($1 Starter / $10 Pro), PayPal, or RapidAPI.</p>
+    <p class="sub">20 deterministic micro-tools in one x402 v2 endpoint hub: <strong>$0.005 USDC/call</strong> on Base Mainnet or Solana Mainnet (zero signup, Bazaar-discoverable), or unlock <strong>all 45 suite tools</strong> via PayPal ($3 Starter / $10 Pro / $29 Agency), Base USDC, or RapidAPI.</p>
     <div class="actions">
       <a class="btn" href="/docs">OpenAPI 3.1 Docs (/docs)</a>
       <a class="btn sec" href="/llms.txt">llms.txt</a>
@@ -344,9 +372,9 @@ def landing() -> str:
     </div>
 
     <div class="box">
-      <strong>Instant Self-Serve Base Mainnet USDC Pass (Unlocks All 20 Tools)</strong>
+      <strong>Instant Self-Serve Base Mainnet USDC Pass (Unlocks All 45 Suite Tools)</strong>
       <div style="color:#93a3c7; font-size:0.9rem; margin:6px 0 10px;">
-        Send <strong>1+ USDC</strong> (30d Starter) or <strong>10+ USDC</strong> (1yr Pro) on <strong>Base Mainnet</strong> to <code>{pay_base}</code> (or pay $0.01/call via x402 on Base or Solana <code>{pay_sol}</code>):
+        Send <strong>1+ USDC</strong> (30d Starter), <strong>10+ USDC</strong> (1yr Pro), or <strong>25+ USDC</strong> (1yr Agency 5x RPM) on <strong>Base Mainnet</strong> to <code>{pay_base}</code> (or pay $0.005/call via x402 on Base or Solana <code>{pay_sol}</code>):
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
         <input id="tx" placeholder="0x... Base Mainnet USDC transaction hash" />
@@ -355,7 +383,7 @@ def landing() -> str:
       <pre id="out" style="display:none; margin-top:10px;"></pre>
     </div>
 
-    <h2 style="margin-top:28px;">All 20 Live x402 v2 Micro-Tools ($0.01 USDC/call)</h2>
+    <h2 style="margin-top:28px;">All 20 Live x402 v2 Micro-Tools ($0.005 USDC/call)</h2>
     <div class="grid">{cards}</div>
   </div>
   <script>
@@ -390,10 +418,10 @@ def landing() -> str:
       const r = await fetch('/v1/billing/usdc/claim', {{ method:'POST', headers:{{'Content-Type':'application/json'}}, body:JSON.stringify({{tx_hash:tx}}) }});
       out.textContent = JSON.stringify(await r.json(), null, 2);
     }}
-    async function buyPaypal() {{
+    async function buyPaypal(tier='pro') {{
       const out = document.getElementById('out');
-      out.style.display = 'block'; out.textContent = 'Creating PayPal order...';
-      const r = await fetch('/v1/billing/paypal/create-order', {{ method:'POST' }});
+      out.style.display = 'block'; out.textContent = 'Creating PayPal ' + tier + ' order...';
+      const r = await fetch('/v1/billing/paypal/create-order?tier=' + encodeURIComponent(tier), {{ method:'POST' }});
       const data = await r.json();
       if (data.approve_url) {{ window.location.href = data.approve_url; }}
       else {{ out.textContent = JSON.stringify(data, null, 2); }}
@@ -422,15 +450,16 @@ def llms_txt(request: Request) -> str:
     tool_lines = "\n".join(f"- POST {origin}{path} — {spec.description.split('.')[0]}." for (_, path), spec in X402_ROUTES.items())
     return (
         f"# Agent Toolbox — 20-in-1 Developer & AI-Agent Micro-API (v{app.version})\n\n"
-        "> 20 deterministic, SSRF-hardened micro-tools payable per call ($0.01 USDC via x402 v2 on Base & Solana Mainnet, zero signup).\n\n"
-        "## Paid Endpoints ($0.01 USDC/call)\n"
+        "> 20 deterministic, SSRF-hardened micro-tools payable per call ($0.005 USDC via x402 v2 on Base & Solana Mainnet, zero signup).\n\n"
+        "## Paid Endpoints ($0.005 USDC/call)\n"
         f"{tool_lines}\n\n"
         "## Discovery & Payment\n"
+        f"- Full 45-Tool Storefront & Unified Key Checkout: {STOREFRONT_URL}\n"
         f"- OpenAPI 3.1: {origin}/openapi.json\n"
         f"- x402 Discovery: {origin}/.well-known/x402\n"
         f"- Base Mainnet USDC payTo: {pay_base}\n"
         f"- Solana Mainnet USDC payTo: {pay_sol}\n"
-        f"- Self-Serve Base USDC Pass ($1 Starter / $10 Pro) & $10 PayPal Checkout: {origin}/\n"
+        f"- Self-Serve Unified 45-Tool Pass: PayPal ($3 Starter / $10 Pro / $29 Agency) or Base USDC ($1 / $10 / $25) at {origin}/\n"
         "- MCP Server (all 45 suite tools): npx -y github:csndrdre/agent-toolbox-mcp\n"
     )
 
@@ -504,12 +533,16 @@ def usdc_claim(payload: ClaimUsdcReq) -> dict[str, Any]:
 
 
 @app.post("/v1/billing/paypal/create-order")
-def pp_create(request: Request) -> dict[str, Any]:
+def pp_create(
+    request: Request,
+    tier: str = Query(default="pro"),
+    return_base: str | None = Query(default=None),
+) -> dict[str, Any]:
     if not is_paypal_configured():
         raise HTTPException(status_code=503, detail="PayPal checkout is not configured yet.")
-    base = str(request.base_url).rstrip("/")
+    base = _resolve_checkout_base(request, return_base)
     try:
-        return create_paypal_order(f"{base}/?paypal_return=1", f"{base}/?paypal_cancel=1")
+        return create_paypal_order(f"{base}/?paypal_return=1", f"{base}/?paypal_cancel=1", tier=tier)
     except urllib.error.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"PayPal API error ({exc.code}).") from exc
 
@@ -527,7 +560,7 @@ def pp_capture(payload: CaptureOrderReq) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # All 20 Paid Micro-Tool Endpoints ($0.01 USDC/call via x402 v2)
 # ---------------------------------------------------------------------------
-@app.post("/v1/tools/json-repair", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/json-repair", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t01_json_repair(req: JsonRepairReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return repair_json(req.raw_text)
@@ -535,12 +568,12 @@ def t01_json_repair(req: JsonRepairReq, _c: str = Depends(verify_access)) -> dic
         _handle_err(exc)
 
 
-@app.post("/v1/tools/json-diff", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/json-diff", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t02_json_diff(req: JsonDiffReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     return diff_json(req.before, req.after)
 
 
-@app.post("/v1/tools/cron-schedule", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/cron-schedule", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t03_cron_schedule(req: CronReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return calculate_cron_runs(req.expression, req.count, req.start_iso)
@@ -548,17 +581,17 @@ def t03_cron_schedule(req: CronReq, _c: str = Depends(verify_access)) -> dict[st
         _handle_err(exc)
 
 
-@app.post("/v1/tools/schema-validate", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/schema-validate", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t04_schema_validate(req: SchemaValidateReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     return validate_json_contract(req.data, req.rules)
 
 
-@app.post("/v1/tools/text-diff", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/text-diff", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t05_text_diff(req: TextDiffReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     return diff_text(req.before, req.after, req.context_lines)
 
 
-@app.post("/v1/tools/tls-inspect", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/tls-inspect", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t06_tls_inspect(req: TlsReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return inspect_tls(req.hostname, req.port)
@@ -566,7 +599,7 @@ def t06_tls_inspect(req: TlsReq, _c: str = Depends(verify_access)) -> dict[str, 
         _handle_err(exc)
 
 
-@app.post("/v1/tools/security-headers", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/security-headers", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t07_security_headers(req: UrlReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return audit_security_headers(req.url)
@@ -574,7 +607,7 @@ def t07_security_headers(req: UrlReq, _c: str = Depends(verify_access)) -> dict[
         _handle_err(exc)
 
 
-@app.post("/v1/tools/seo-audit", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/seo-audit", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t08_seo_audit(req: SeoOrTechReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return audit_seo(url=req.url, html=req.html)
@@ -582,7 +615,7 @@ def t08_seo_audit(req: SeoOrTechReq, _c: str = Depends(verify_access)) -> dict[s
         _handle_err(exc)
 
 
-@app.post("/v1/tools/url-reachability", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/url-reachability", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t09_url_reachability(req: UrlReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return check_url_reachability(req.url)
@@ -590,7 +623,7 @@ def t09_url_reachability(req: UrlReq, _c: str = Depends(verify_access)) -> dict[
         _handle_err(exc)
 
 
-@app.post("/v1/tools/tech-detect", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/tech-detect", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t10_tech_detect(req: SeoOrTechReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return detect_technologies(url=req.url, html=req.html)
@@ -598,12 +631,12 @@ def t10_tech_detect(req: SeoOrTechReq, _c: str = Depends(verify_access)) -> dict
         _handle_err(exc)
 
 
-@app.post("/v1/tools/email-verify", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/email-verify", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t11_email_verify(req: EmailReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     return verify_email(req.email, check_mx=req.check_mx)
 
 
-@app.post("/v1/tools/domain-mail-config", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/domain-mail-config", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t12_domain_mail(req: DomainReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return check_domain_mail_config(req.domain)
@@ -611,7 +644,7 @@ def t12_domain_mail(req: DomainReq, _c: str = Depends(verify_access)) -> dict[st
         _handle_err(exc)
 
 
-@app.post("/v1/tools/pkg-vulns", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/pkg-vulns", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t13_pkg_vulns(req: PkgVulnReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return check_package_vulns(req.package, req.ecosystem, req.version)
@@ -619,7 +652,7 @@ def t13_pkg_vulns(req: PkgVulnReq, _c: str = Depends(verify_access)) -> dict[str
         _handle_err(exc)
 
 
-@app.post("/v1/tools/jwt-inspect", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/jwt-inspect", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t14_jwt_inspect(req: JwtReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return inspect_jwt(req.token, req.hs256_secret)
@@ -627,7 +660,7 @@ def t14_jwt_inspect(req: JwtReq, _c: str = Depends(verify_access)) -> dict[str, 
         _handle_err(exc)
 
 
-@app.post("/v1/tools/vin-decode", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/vin-decode", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t15_vin_decode(req: VinReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return decode_vin(req.vin)
@@ -635,7 +668,7 @@ def t15_vin_decode(req: VinReq, _c: str = Depends(verify_access)) -> dict[str, A
         _handle_err(exc)
 
 
-@app.post("/v1/tools/qr-generate", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/qr-generate", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t16_qr_generate(req: QrReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return generate_qr_svg(req.content, req.scale, req.error_level)
@@ -643,7 +676,7 @@ def t16_qr_generate(req: QrReq, _c: str = Depends(verify_access)) -> dict[str, A
         _handle_err(exc)
 
 
-@app.post("/v1/tools/fx-convert", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/fx-convert", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t17_fx_convert(req: FxReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return convert_fx(req.amount, req.from_currency, req.to_currency)
@@ -651,12 +684,12 @@ def t17_fx_convert(req: FxReq, _c: str = Depends(verify_access)) -> dict[str, An
         _handle_err(exc)
 
 
-@app.post("/v1/tools/hash-hmac", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/hash-hmac", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t18_hash_hmac(req: HashReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     return compute_digests(req.text, req.hmac_key)
 
 
-@app.post("/v1/tools/x402-audit", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/x402-audit", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t19_x402_audit(req: X402AuditReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     try:
         return audit_x402_endpoint(req.url, req.method)
@@ -664,6 +697,6 @@ def t19_x402_audit(req: X402AuditReq, _c: str = Depends(verify_access)) -> dict[
         _handle_err(exc)
 
 
-@app.post("/v1/tools/prompt-guard", openapi_extra=openapi_x_payment_info("0.01"), responses=X402_RESPONSES)
+@app.post("/v1/tools/prompt-guard", openapi_extra=openapi_x_payment_info("0.005"), responses=X402_RESPONSES)
 def t20_prompt_guard(req: PromptGuardReq, _c: str = Depends(verify_access)) -> dict[str, Any]:
     return guard_prompt(req.text, req.redact)

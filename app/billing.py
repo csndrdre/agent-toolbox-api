@@ -13,15 +13,22 @@ import urllib.request
 from typing import Any
 
 KEY_PREFIX = "atbx_v1."
+ACCEPTED_KEY_PREFIXES = ("suite_v1.", "atbx_v1.", "adfg_v1.", "csvdoc_v1.", "p2md_v1.", "lstr_v1.")
 DEFAULT_PACK_PRICE_USD = "10.00"
-DEFAULT_PACK_NAME = "Agent Toolbox Pro — All 20 Micro-Tools (1 Year Access)"
+DEFAULT_PACK_NAME = "All-45-Tools API Suite — Pro Pass (1 Year, All 5 Services)"
 DEFAULT_PACK_TTL_DAYS = 365
+PAYPAL_TIERS: dict[str, tuple[str, int, str]] = {
+    "starter": ("3.00", 30, "All-45-Tools API Suite — Starter Pass (30 Days, All 5 Services)"),
+    "pro": ("10.00", 365, "All-45-Tools API Suite — Pro Pass (1 Year, All 5 Services)"),
+    "agency": ("29.00", 365, "All-45-Tools API Suite — Agency Pass (1 Year, 600 req/min, All 5 Services)"),
+}
 
 BASE_RPC_URL = os.getenv("BASE_RPC_URL", "https://mainnet.base.org")
 BASE_USDC_CONTRACT = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
 ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 MIN_USDC_STARTER = 1.0
 MIN_USDC_PRO = 10.0
+MIN_USDC_AGENCY = 25.0
 
 
 def get_paypal_env() -> str:
@@ -76,12 +83,15 @@ def issue_signed_api_key(order_id: str, tier: str = "pro", ttl_days: int = DEFAU
 
 
 def verify_signed_api_key(token: str) -> dict[str, Any] | None:
-    if not token or not token.startswith(KEY_PREFIX):
+    if not token:
+        return None
+    matched_prefix = next((p for p in ACCEPTED_KEY_PREFIXES if token.startswith(p)), None)
+    if not matched_prefix:
         return None
     secret = _get_signing_secret()
     if not secret:
         return None
-    body = token[len(KEY_PREFIX) :]
+    body = token[len(matched_prefix) :]
     if "." not in body:
         return None
     pb, sb = body.split(".", 1)
@@ -112,12 +122,17 @@ def fetch_paypal_oauth_token() -> str:
         return str(json.loads(r.read().decode("utf-8"))["access_token"])
 
 
-def create_paypal_order(return_url: str, cancel_url: str) -> dict[str, Any]:
-    tok, amt = fetch_paypal_oauth_token(), get_pack_price_usd()
+def create_paypal_order(return_url: str, cancel_url: str, tier: str = "pro") -> dict[str, Any]:
+    tkey = (tier or "pro").strip().lower()
+    if tkey not in PAYPAL_TIERS:
+        tkey = "pro"
+    tier_amt, ttl_days, desc = PAYPAL_TIERS[tkey]
+    amt = get_pack_price_usd() if tkey == "pro" else tier_amt
+    tok = fetch_paypal_oauth_token()
     body = {
         "intent": "CAPTURE",
-        "purchase_units": [{"description": DEFAULT_PACK_NAME, "amount": {"currency_code": "USD", "value": amt}}],
-        "payment_source": {"paypal": {"experience_context": {"brand_name": "Agent Toolbox API", "user_action": "PAY_NOW", "return_url": return_url, "cancel_url": cancel_url}}},
+        "purchase_units": [{"description": desc, "amount": {"currency_code": "USD", "value": amt}}],
+        "payment_source": {"paypal": {"experience_context": {"brand_name": "Agent Toolbox 45-Tool Suite", "user_action": "PAY_NOW", "return_url": return_url, "cancel_url": cancel_url}}},
     }
     req = urllib.request.Request(
         f"{get_paypal_api_base()}/v2/checkout/orders",
@@ -128,7 +143,7 @@ def create_paypal_order(return_url: str, cancel_url: str) -> dict[str, Any]:
     with urllib.request.urlopen(req, timeout=20) as r:
         order = json.loads(r.read().decode("utf-8"))
     approve_url = next((l.get("href") for l in (order.get("links") or []) if l.get("rel") in ("payer-action", "approve")), None)
-    return {"order_id": order.get("id"), "status": order.get("status"), "environment": get_paypal_env(), "amount_usd": amt, "approve_url": approve_url}
+    return {"order_id": order.get("id"), "status": order.get("status"), "tier": tkey, "valid_days": ttl_days, "environment": get_paypal_env(), "amount_usd": amt, "approve_url": approve_url}
 
 
 def capture_paypal_order(order_id: str) -> dict[str, Any]:
@@ -146,7 +161,6 @@ def capture_paypal_order(order_id: str) -> dict[str, Any]:
         res = json.loads(r.read().decode("utf-8"))
     if res.get("status") != "COMPLETED":
         raise ValueError(f"Order not completed ({res.get('status')}).")
-    expected_min = float(get_pack_price_usd())
     amt_total, curr = 0.0, ""
     for pu in res.get("purchase_units") or []:
         for cap in ((pu.get("payments") or {}).get("captures")) or []:
@@ -154,9 +168,19 @@ def capture_paypal_order(order_id: str) -> dict[str, Any]:
                 a = cap.get("amount") or {}
                 curr = str(a.get("currency_code") or "")
                 amt_total += float(a.get("value") or 0.0)
-    if curr != "USD" or amt_total + 1e-6 < expected_min:
-        raise ValueError(f"Insufficient captured amount: {amt_total:.2f} {curr}")
-    return {"status": "COMPLETED", "order_id": cid, "amount_usd": f"{amt_total:.2f}", "api_key": issue_signed_api_key(cid), "header_name": "X-API-Key"}
+    if curr != "USD" or amt_total + 1e-6 < 3.0:
+        raise ValueError(f"Insufficient captured amount: {amt_total:.2f} {curr} (min $3.00 USD)")
+    if amt_total + 1e-6 >= 29.0:
+        tier, ttl = "agency", 365
+    elif amt_total + 1e-6 >= 10.0:
+        tier, ttl = "pro", 365
+    else:
+        tier, ttl = "starter", 30
+    return {
+        "status": "COMPLETED", "order_id": cid, "amount_usd": f"{amt_total:.2f}",
+        "tier": tier, "valid_days": ttl, "scope": "all_45_tools_across_5_services",
+        "api_key": issue_signed_api_key(cid, tier=tier, ttl_days=ttl), "header_name": "X-API-Key",
+    }
 
 
 def verify_base_usdc_tx_and_issue_key(tx_hash: str) -> dict[str, Any]:
@@ -189,8 +213,14 @@ def verify_base_usdc_tx_and_issue_key(tx_hash: str) -> dict[str, Any]:
     usdc = round(total_raw / 1_000_000.0, 6)
     if usdc + 1e-6 < MIN_USDC_STARTER:
         raise ValueError(f"No qualifying Native USDC transfer to {pay_to} found in tx {h}.")
-    tier, ttl = ("usdc_pro", 365) if (usdc + 1e-6 >= MIN_USDC_PRO) else ("usdc_starter", 30)
+    if usdc + 1e-6 >= MIN_USDC_AGENCY:
+        tier, ttl = "usdc_agency", 365
+    elif usdc + 1e-6 >= MIN_USDC_PRO:
+        tier, ttl = "usdc_pro", 365
+    else:
+        tier, ttl = "usdc_starter", 30
     return {
         "status": "VERIFIED", "network": "base-mainnet", "tx_hash": h, "amount_usdc": f"{usdc:.2f}",
-        "tier": tier, "valid_days": ttl, "api_key": issue_signed_api_key(f"base:{h[:18]}", tier, ttl), "header_name": "X-API-Key",
+        "tier": tier, "valid_days": ttl, "scope": "all_45_tools_across_5_services",
+        "api_key": issue_signed_api_key(f"base:{h[:18]}", tier, ttl), "header_name": "X-API-Key",
     }

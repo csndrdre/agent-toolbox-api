@@ -36,16 +36,29 @@ def get_payment_info() -> dict[str, Any]:
     pay_sol = os.getenv("PAY_TO_SOLANA_ADDRESS", "").strip()
     pack = get_pack_price_usd()
     return {
-        "pricing_model": "x402_per_call_or_usdc_pass_or_paypal_or_rapidapi",
-        "x402_per_call_usd": "0.01",
-        "paypal_checkout": {"enabled": is_paypal_configured(), "environment": get_paypal_env(), "pack_price_usd": pack},
+        "pricing_model": "x402_per_call_or_unified_45_tool_pass_or_rapidapi",
+        "unified_scope": "all_45_tools_across_5_services",
+        "storefront_url": "https://csndrdre.github.io/agent-toolbox-mcp/",
+        "x402_per_call_usd": "0.005",
+        "paypal_checkout": {
+            "enabled": is_paypal_configured(),
+            "environment": get_paypal_env(),
+            "pack_price_usd": pack,
+            "create_order_endpoint": "/v1/billing/paypal/create-order?tier=starter|pro|agency",
+            "tiers": {
+                "starter": {"price_usd": "3.00", "valid_days": 30, "scope": "all_45_tools"},
+                "pro": {"price_usd": pack, "valid_days": 365, "scope": "all_45_tools"},
+                "agency": {"price_usd": "29.00", "valid_days": 365, "rpm_multiplier": 5, "scope": "all_45_tools"},
+            },
+        },
         "crypto_x402": {
             "base_mainnet_pay_to": pay_base or None,
             "solana_mainnet_pay_to": pay_sol or None,
             "base_usdc_contract": BASE_USDC_CONTRACT,
             "instant_claim_endpoint": "/v1/billing/usdc/claim",
-            "starter_pack_usdc": "1.00 (30 days, all 20 tools)",
-            "pro_pack_usdc": "10.00 (365 days, all 20 tools)",
+            "starter_pack_usdc": "1.00 (30 days, all 45 tools)",
+            "pro_pack_usdc": "10.00 (365 days, all 45 tools)",
+            "agency_pack_usdc": "25.00 (365 days, 5x rate limit, all 45 tools)",
         },
     }
 
@@ -103,6 +116,7 @@ def verify_access(
     signed_enabled = is_paypal_configured() or bool(os.getenv("TOKEN_SIGNING_SECRET", "").strip())
 
     caller_id: str | None = None
+    rpm_mult = 1
     if rapid_secret or valid_keys or signed_enabled:
         authorized = False
         if rapid_secret and x_rapidapi_proxy_secret and hmac.compare_digest(x_rapidapi_proxy_secret, rapid_secret):
@@ -116,10 +130,12 @@ def verify_access(
             claims = verify_signed_api_key(x_api_key)
             if claims:
                 authorized, caller_id = True, f"signed:{claims.get('ord', 'user')}"
+                if claims.get("tier") in ("agency", "usdc_agency"):
+                    rpm_mult = 5
         if not authorized:
             raise HTTPException(status_code=401, detail="Unauthorized. Pay via x402 USDC, provide X-API-Key, or route via RapidAPI.")
     else:
         caller_id = f"dev:{request.client.host if request.client else 'local'}"
 
-    _enforce_rate_limit(caller_id, int(os.getenv("RATE_LIMIT_RPM", str(RATE_LIMIT_RPM))))
+    _enforce_rate_limit(caller_id, int(os.getenv("RATE_LIMIT_RPM", str(RATE_LIMIT_RPM))) * rpm_mult)
     return caller_id

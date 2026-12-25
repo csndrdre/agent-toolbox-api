@@ -2715,5 +2715,10 @@
         "title": "X402AuditReq"
       }
     }
-  }
+  },
+  "servers": [
+    {
+      "url": "https://agent-toolbox-api.onrender.com"
+    }
+  ]
 }

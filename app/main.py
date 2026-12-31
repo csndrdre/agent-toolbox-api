@@ -11,7 +11,7 @@ import urllib.error
 from typing import Any
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from app.billing import (
@@ -299,6 +299,11 @@ def _handle_err(exc: Exception) -> None:
 # ---------------------------------------------------------------------------
 # Landing Playground, Discovery & Billing Endpoints
 # ---------------------------------------------------------------------------
+@app.head("/", include_in_schema=False)
+def landing_head() -> Response:
+    return Response(status_code=200)
+
+
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def landing() -> str:
     pay_base = os.getenv("PAY_TO_BASE_ADDRESS", "0xAe2FA2aFd29b4d080BcA71D19e956931be45d136")
@@ -484,6 +489,11 @@ def demo_run(req: DemoRunReq, _c: str = Depends(verify_demo_access)) -> dict[str
         raise
     except Exception as exc:
         _handle_err(exc)
+
+
+@app.head("/health", include_in_schema=False)
+def health_head() -> Response:
+    return Response(status_code=200)
 
 
 @app.get("/health")
